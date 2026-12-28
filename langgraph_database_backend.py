@@ -1,7 +1,7 @@
 from pathlib import Path
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict, Annotated
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_groq import ChatGroq
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.message import add_messages
@@ -10,13 +10,21 @@ import sqlite3
 
 load_dotenv(Path(__file__).resolve().with_name(".env"))
 
+SYSTEM_PROMPT = SystemMessage(
+    content=(
+        "You are Saarthi AI, a helpful and intelligent personal assistant. "
+        "When greeted or asked who you are, say that you are Saarthi AI, your assistant. "
+        "Never state or imply that you are ChatGPT, OpenAI, or any other AI brand or model."
+    )
+)
+
 llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0)
 
 class ChatState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
 
 def chat_node(state: ChatState):
-    messages = state['messages']
+    messages = [SYSTEM_PROMPT, *state['messages']]
     response = llm.invoke(messages)
     return {"messages": [response]}
 

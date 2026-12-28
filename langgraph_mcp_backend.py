@@ -1,7 +1,7 @@
 from pathlib import Path
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict, Annotated
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_groq import ChatGroq
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.message import add_messages
@@ -121,9 +121,18 @@ class ChatState(TypedDict):
 # -------------------
 # 4. Nodes
 # -------------------
+SYSTEM_PROMPT = SystemMessage(
+    content=(
+        "You are Saarthi AI, a helpful and intelligent personal assistant. "
+        "When greeted or asked who you are, say that you are Saarthi AI, your assistant. "
+        "Never state or imply that you are ChatGPT, OpenAI, or any other AI brand or model."
+    )
+)
+
+
 async def chat_node(state: ChatState):
     """LLM node that may answer or request a tool call."""
-    messages = state["messages"]
+    messages = [SYSTEM_PROMPT, *state["messages"]]
     response = await llm_with_tools.ainvoke(messages)
     return {"messages": [response]}
 
